@@ -4,7 +4,8 @@ const cors = require('cors');
 const { connectDB } = require('./config/db');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 5000;
+let server;
 
 // Middlewares
 app.use(cors());
@@ -22,16 +23,40 @@ app.get('/', (req, res) => {
 // Routes
 const adminRoutes = require('./routes/adminRoutes');
 const customerRoutes = require('./routes/customerRoutes');
+const categoryRoutes = require('./routes/categoryRoutes');
+const productRoutes = require('./routes/productRoutes');
 
 app.use('/api/admins', adminRoutes);
 app.use('/api/customers', customerRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/products', productRoutes);
 
 // Start Server
 const startServer = async () => {
-  await connectDB();
-  app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-  });
+  try {
+    await connectDB();
+
+    server = app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+
+    server.on('error', (error) => {
+      if (error.code === 'EADDRINUSE') {
+        console.error(`Port ${PORT} is already in use. Stop the old backend before starting again.`);
+      } else {
+        console.error('Backend server error:', error);
+      }
+      process.exit(1);
+    });
+
+    server.on('close', () => {
+      console.log('Backend server closed.');
+    });
+  } catch (error) {
+    console.error('Failed to start backend server:', error);
+    process.exit(1);
+  }
 };
 
 startServer();
+

@@ -4,6 +4,8 @@ const adminController = require('../controllers/adminController');
 const { validateAdmin } = require('../middleware/validationMiddleware');
 const { authMiddleware, authorizeRoles } = require('../middleware/authMiddleware');
 
+router.post('/login', adminController.loginAdmin);
+
 // CRUD Admin endpoints protected by middleware
 router.get('/', authMiddleware, authorizeRoles('admin', 'super admin'), adminController.fetchAdmins);
 router.get('/:id', authMiddleware, authorizeRoles('admin', 'super admin'), adminController.fetchAdminById);

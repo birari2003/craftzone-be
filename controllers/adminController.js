@@ -1,6 +1,47 @@
 const { Admin, Role } = require('../models');
 const bcrypt = require('bcryptjs');
 
+// Login Admin
+exports.loginAdmin = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required' });
+    }
+
+    const admin = await Admin.findOne({
+      where: { email: email.trim().toLowerCase() },
+      include: [{ model: Role, as: 'role', attributes: ['id', 'name'] }]
+    });
+
+    if (!admin) {
+      return res.status(401).json({ error: 'Invalid admin credentials' });
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, admin.password);
+    if (!isPasswordValid) {
+      return res.status(401).json({ error: 'Invalid admin credentials' });
+    }
+
+    const roleName = admin.role?.name || 'admin';
+    const tokenRole = roleName === 'super admin' ? 'superadmin' : 'admin';
+
+    res.json({
+      token: `${tokenRole}:${admin.id}`,
+      admin: {
+        id: admin.id,
+        name: admin.name,
+        email: admin.email,
+        phone: admin.phone,
+        role: admin.role
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 // Fetch all Admins
 exports.fetchAdmins = async (req, res) => {
   try {

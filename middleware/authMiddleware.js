@@ -9,11 +9,16 @@ const authMiddleware = (req, res, next) => {
     return res.status(401).json({ error: 'Invalid token format' });
   }
 
-  // Simulating token parsing
-  if (token.includes('superadmin')) {
+  const tokenMatch = token.match(/^(superadmin|admin):(\d+)$/);
+  if (tokenMatch) {
+    req.user = {
+      id: Number(tokenMatch[2]),
+      role: tokenMatch[1] === 'superadmin' ? 'super admin' : 'admin'
+    };
+  } else if (token.includes('superadmin')) {
     req.user = { id: 1, role: 'super admin' };
   } else if (token.includes('admin')) {
-    req.user = { id: 2, role: 'admin' };
+    req.user = { id: 1, role: 'admin' };
   } else {
     req.user = { id: 3, role: 'customer' };
   }

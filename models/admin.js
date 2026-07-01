@@ -40,6 +40,7 @@ module.exports = (sequelize, DataTypes) => {
 
   Admin.associate = (models) => {
     Admin.belongsTo(models.Role, { foreignKey: 'roleId', as: 'role' });
+    Admin.hasMany(models.Category, { foreignKey: 'adminId', as: 'categories' });
   };
 
   return Admin;
