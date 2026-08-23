@@ -1,28 +1,37 @@
+const jwt = require('jsonwebtoken');
+
+const verifyToken = (authHeader) => {
+  if (!authHeader) return null;
+  const token = authHeader.split(' ')[1];
+  if (!token) return null;
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    return { id: decoded.sub, role: decoded.role, email: decoded.email };
+  } catch (err) {
+    return null;
+  }
+};
+
 const authMiddleware = (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
     return res.status(401).json({ error: 'Authorization token required. Use header: Authorization: Bearer <token>' });
   }
 
-  const token = authHeader.split(' ')[1];
-  if (!token) {
-    return res.status(401).json({ error: 'Invalid token format' });
+  const user = verifyToken(authHeader);
+  if (!user) {
+    return res.status(401).json({ error: 'Invalid or expired token' });
   }
 
-  const tokenMatch = token.match(/^(superadmin|admin):(\d+)$/);
-  if (tokenMatch) {
-    req.user = {
-      id: Number(tokenMatch[2]),
-      role: tokenMatch[1] === 'superadmin' ? 'super admin' : 'admin'
-    };
-  } else if (token.includes('superadmin')) {
-    req.user = { id: 1, role: 'super admin' };
-  } else if (token.includes('admin')) {
-    req.user = { id: 1, role: 'admin' };
-  } else {
-    req.user = { id: 3, role: 'customer' };
-  }
+  req.user = user;
+  next();
+};
 
+// For public routes that behave differently when a valid token is present
+// (e.g. scoping "my products"), but must not fail when it's absent/invalid.
+const optionalAuthMiddleware = (req, res, next) => {
+  const user = verifyToken(req.headers.authorization);
+  if (user) req.user = user;
   next();
 };
 
@@ -35,4 +44,4 @@ const authorizeRoles = (...roles) => {
   };
 };
 
-module.exports = { authMiddleware, authorizeRoles };
+module.exports = { authMiddleware, optionalAuthMiddleware, authorizeRoles, verifyToken };

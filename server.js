@@ -21,15 +21,37 @@ app.get('/', (req, res) => {
 });
 
 // Routes
-const adminRoutes = require('./routes/adminRoutes');
-const customerRoutes = require('./routes/customerRoutes');
+const authRoutes = require('./routes/authRoutes');
+const userRoutes = require('./routes/userRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
+const subCategoryRoutes = require('./routes/subCategoryRoutes');
 const productRoutes = require('./routes/productRoutes');
+const addressRoutes = require('./routes/addressRoutes');
+const cartRoutes = require('./routes/cartRoutes');
+const shippingAreaRoutes = require('./routes/shippingAreaRoutes');
+const orderRoutes = require('./routes/orderRoutes');
+const sellerProfileRoutes = require('./routes/sellerProfileRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const reviewRoutes = require('./routes/reviewRoutes');
+const wishlistRoutes = require('./routes/wishlistRoutes');
+const couponRoutes = require('./routes/couponRoutes');
+const categoryRequestRoutes = require('./routes/categoryRequestRoutes');
 
-app.use('/api/admins', adminRoutes);
-app.use('/api/customers', customerRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/categories', categoryRoutes);
+app.use('/api/subcategories', subCategoryRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/addresses', addressRoutes);
+app.use('/api/cart', cartRoutes);
+app.use('/api/shipping-areas', shippingAreaRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/seller-profile', sellerProfileRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/wishlist', wishlistRoutes);
+app.use('/api/coupons', couponRoutes);
+app.use('/api/category-requests', categoryRequestRoutes);
 
 // Start Server
 const startServer = async () => {

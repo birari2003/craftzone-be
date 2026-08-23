@@ -1,5 +1,5 @@
 module.exports = (sequelize, DataTypes) => {
-  const Admin = sequelize.define('Admin', {
+  const User = sequelize.define('User', {
     id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
@@ -32,16 +32,23 @@ module.exports = (sequelize, DataTypes) => {
         model: 'Roles',
         key: 'id'
       }
+    },
+    status: {
+      type: DataTypes.ENUM('active', 'suspended'),
+      allowNull: false,
+      defaultValue: 'active'
     }
   }, {
-    tableName: 'Admins',
+    tableName: 'Users',
     timestamps: true
   });
 
-  Admin.associate = (models) => {
-    Admin.belongsTo(models.Role, { foreignKey: 'roleId', as: 'role' });
-    Admin.hasMany(models.Category, { foreignKey: 'adminId', as: 'categories' });
+  User.associate = (models) => {
+    User.belongsTo(models.Role, { foreignKey: 'roleId', as: 'role' });
+    User.hasOne(models.SellerProfile, { foreignKey: 'userId', as: 'sellerProfile' });
+    User.hasMany(models.Category, { foreignKey: 'sellerId', as: 'categories' });
+    User.hasMany(models.Product, { foreignKey: 'sellerId', as: 'products' });
   };
 
-  return Admin;
+  return User;
 };

@@ -9,6 +9,11 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       allowNull: false
     },
+    slug: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      unique: true
+    },
     description: {
       type: DataTypes.TEXT,
       allowNull: true
@@ -18,11 +23,12 @@ module.exports = (sequelize, DataTypes) => {
       defaultValue: 'active',
       allowNull: false
     },
-    adminId: {
+    sellerId: {
+      // Categories are admin-managed; null = created by admin (the norm going forward).
       type: DataTypes.INTEGER,
-      allowNull: false,
+      allowNull: true,
       references: {
-        model: 'Admins',
+        model: 'Users',
         key: 'id'
       }
     }
@@ -32,8 +38,9 @@ module.exports = (sequelize, DataTypes) => {
   });
 
   Category.associate = (models) => {
-    Category.belongsTo(models.Admin, { foreignKey: 'adminId', as: 'admin' });
+    Category.belongsTo(models.User, { foreignKey: 'sellerId', as: 'seller' });
     Category.hasMany(models.Product, { foreignKey: 'categoryId', as: 'products' });
+    Category.hasMany(models.SubCategory, { foreignKey: 'categoryId', as: 'subCategories' });
   };
 
   return Category;

@@ -1,15 +1,20 @@
-const { Category, Admin } = require('../models');
+const { Category, SubCategory, User } = require('../models');
+const { slugify, slugifyUnique } = require('../utils/slugify');
+
+const withSeller = [{ model: User, as: 'seller', attributes: ['id', 'name', 'email'] }];
+const withSubCategories = [{ model: SubCategory, as: 'subCategories' }];
 
 exports.fetchCategories = async (req, res) => {
   try {
-    const adminId = req.user?.id;
-    if (!adminId) {
-      return res.status(400).json({ error: 'Logged-in admin is required' });
+    // Public listing: the platform's admin-managed category tree.
+    const where = {};
+    if (req.query.sellerId) {
+      where.sellerId = req.query.sellerId;
     }
 
     const categories = await Category.findAll({
-      where: { adminId },
-      include: [{ model: Admin, as: 'admin', attributes: ['id', 'name', 'email'] }]
+      where,
+      include: [...withSeller, ...withSubCategories]
     });
     res.json(categories);
   } catch (error) {
@@ -19,14 +24,9 @@ exports.fetchCategories = async (req, res) => {
 
 exports.fetchCategoryById = async (req, res) => {
   try {
-    const adminId = req.user?.id;
-    if (!adminId) {
-      return res.status(400).json({ error: 'Logged-in admin is required' });
-    }
-
     const category = await Category.findOne({
-      where: { id: req.params.id, adminId },
-      include: [{ model: Admin, as: 'admin', attributes: ['id', 'name', 'email'] }]
+      where: { id: req.params.id },
+      include: [...withSeller, ...withSubCategories]
     });
     if (!category) {
       return res.status(404).json({ error: 'Category not found' });
@@ -40,23 +40,19 @@ exports.fetchCategoryById = async (req, res) => {
 exports.addCategory = async (req, res) => {
   try {
     const { name, description, status } = req.body;
-    const adminId = req.user?.id;
 
-    if (!name || !adminId) {
-      return res.status(400).json({ error: 'Name and logged-in admin are required' });
+    if (!name) {
+      return res.status(400).json({ error: 'Name is required' });
     }
 
-    const admin = await Admin.findByPk(adminId);
-    if (!admin) {
-      return res.status(400).json({ error: 'Invalid adminId. Admin does not exist' });
+    let slug = slugify(name);
+    if (await Category.findOne({ where: { slug } })) {
+      slug = slugifyUnique(name);
     }
 
-    const category = await Category.create({ name, description, status, adminId });
+    const category = await Category.create({ name, slug, description, status, sellerId: null });
 
-    const categoryResponse = await Category.findByPk(category.id, {
-      include: [{ model: Admin, as: 'admin', attributes: ['id', 'name', 'email'] }]
-    });
-
+    const categoryResponse = await Category.findByPk(category.id, { include: withSeller });
     res.status(201).json(categoryResponse);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -66,33 +62,26 @@ exports.addCategory = async (req, res) => {
 exports.updateCategory = async (req, res) => {
   try {
     const { name, description, status } = req.body;
-    const adminId = req.user?.id;
-    const category = await Category.findOne({ where: { id: req.params.id, adminId } });
+    const category = await Category.findByPk(req.params.id);
 
     if (!category) {
       return res.status(404).json({ error: 'Category not found' });
     }
 
-    if (!adminId) {
-      return res.status(400).json({ error: 'Logged-in admin is required' });
+    if (name && name !== category.name) {
+      let slug = slugify(name);
+      if (await Category.findOne({ where: { slug, id: { [require('sequelize').Op.ne]: category.id } } })) {
+        slug = slugifyUnique(name);
+      }
+      category.name = name;
+      category.slug = slug;
     }
-
-    const admin = await Admin.findByPk(adminId);
-    if (!admin) {
-      return res.status(400).json({ error: 'Invalid logged-in admin' });
-    }
-    category.adminId = adminId;
-
-    if (name) category.name = name;
     if (description !== undefined) category.description = description;
     if (status) category.status = status;
 
     await category.save();
 
-    const categoryResponse = await Category.findByPk(category.id, {
-      include: [{ model: Admin, as: 'admin', attributes: ['id', 'name', 'email'] }]
-    });
-
+    const categoryResponse = await Category.findByPk(category.id, { include: withSeller });
     res.json(categoryResponse);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -101,12 +90,7 @@ exports.updateCategory = async (req, res) => {
 
 exports.deleteCategory = async (req, res) => {
   try {
-    const adminId = req.user?.id;
-    if (!adminId) {
-      return res.status(400).json({ error: 'Logged-in admin is required' });
-    }
-
-    const category = await Category.findOne({ where: { id: req.params.id, adminId } });
+    const category = await Category.findByPk(req.params.id);
     if (!category) {
       return res.status(404).json({ error: 'Category not found' });
     }

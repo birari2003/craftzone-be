@@ -1,12 +1,16 @@
 const express = require('express');
 const router = express.Router();
 const categoryController = require('../controllers/categoryController');
-const { authMiddleware, authorizeRoles } = require('../middleware/authMiddleware');
+const { authMiddleware, optionalAuthMiddleware, authorizeRoles } = require('../middleware/authMiddleware');
 
-router.get('/', authMiddleware, authorizeRoles('admin', 'super admin'), categoryController.fetchCategories);
-router.get('/:id', authMiddleware, authorizeRoles('admin', 'super admin'), categoryController.fetchCategoryById);
-router.post('/', authMiddleware, authorizeRoles('admin', 'super admin'), categoryController.addCategory);
-router.put('/:id', authMiddleware, authorizeRoles('admin', 'super admin'), categoryController.updateCategory);
-router.delete('/:id', authMiddleware, authorizeRoles('admin', 'super admin'), categoryController.deleteCategory);
+// Public reads (craftzone-fe browsing, seller product-form dropdowns)
+router.get('/', optionalAuthMiddleware, categoryController.fetchCategories);
+router.get('/:id', categoryController.fetchCategoryById);
+
+// Admin-only writes — categories are a platform-managed taxonomy, not per-seller.
+// Sellers request new ones via /api/category-requests instead.
+router.post('/', authMiddleware, authorizeRoles('admin'), categoryController.addCategory);
+router.put('/:id', authMiddleware, authorizeRoles('admin'), categoryController.updateCategory);
+router.delete('/:id', authMiddleware, authorizeRoles('admin'), categoryController.deleteCategory);
 
 module.exports = router;

@@ -1,33 +1,39 @@
-const validateAdmin = (req, res, next) => {
-  const { name, email, password, roleId } = req.body;
-  
-  if (req.method === 'POST') {
-    if (!name || !email || !password || !roleId) {
-      return res.status(400).json({ error: 'Name, email, password, and roleId are required' });
-    }
-  }
+const isValidEmail = (email) => /^\S+@\S+\.\S+$/.test(email);
 
-  if (email && !/^\S+@\S+\.\S+$/.test(email)) {
-    return res.status(400).json({ error: 'Invalid email format' });
-  }
-
-  next();
-};
-
-const validateCustomer = (req, res, next) => {
+const validateRegister = (req, res, next) => {
   const { name, email, password } = req.body;
-
-  if (req.method === 'POST') {
-    if (!name || !email || !password) {
-      return res.status(400).json({ error: 'Name, email, and password are required' });
-    }
+  if (!name || !email || !password) {
+    return res.status(400).json({ error: 'Name, email, and password are required' });
   }
-
-  if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+  if (!isValidEmail(email)) {
     return res.status(400).json({ error: 'Invalid email format' });
   }
-
+  if (password.length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  }
   next();
 };
 
-module.exports = { validateAdmin, validateCustomer };
+const validateSellerRegister = (req, res, next) => {
+  const { name, email, password, storeName } = req.body;
+  if (!name || !email || !password || !storeName) {
+    return res.status(400).json({ error: 'Name, email, password, and storeName are required' });
+  }
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ error: 'Invalid email format' });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  }
+  next();
+};
+
+const validateLogin = (req, res, next) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email and password are required' });
+  }
+  next();
+};
+
+module.exports = { validateRegister, validateSellerRegister, validateLogin };

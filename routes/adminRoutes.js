@@ -1,16 +1,15 @@
 const express = require('express');
 const router = express.Router();
 const adminController = require('../controllers/adminController');
-const { validateAdmin } = require('../middleware/validationMiddleware');
+const userController = require('../controllers/userController');
+const orderController = require('../controllers/orderController');
 const { authMiddleware, authorizeRoles } = require('../middleware/authMiddleware');
 
-router.post('/login', adminController.loginAdmin);
+router.use(authMiddleware, authorizeRoles('admin'));
 
-// CRUD Admin endpoints protected by middleware
-router.get('/', authMiddleware, authorizeRoles('admin', 'super admin'), adminController.fetchAdmins);
-router.get('/:id', authMiddleware, authorizeRoles('admin', 'super admin'), adminController.fetchAdminById);
-router.post('/', authMiddleware, authorizeRoles('super admin'), validateAdmin, adminController.addAdmin);
-router.put('/:id', authMiddleware, authorizeRoles('super admin', 'admin'), validateAdmin, adminController.updateAdmin);
-router.delete('/:id', authMiddleware, authorizeRoles('super admin'), adminController.deleteAdmin);
+router.get('/sellers', adminController.fetchSellers);
+router.put('/sellers/:id/approve', adminController.toggleSellerApproval);
+router.get('/users', userController.fetchUsers);
+router.get('/orders', orderController.fetchOrders);
 
 module.exports = router;

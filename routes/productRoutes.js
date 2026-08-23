@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const productController = require('../controllers/productController');
+const reviewController = require('../controllers/reviewController');
 const { authMiddleware, authorizeRoles } = require('../middleware/authMiddleware');
 const multer = require('multer');
 const path = require('path');
@@ -35,43 +36,22 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
 });
 
-// Optional auth middleware for public listing routes
-const optionalAuth = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) return next();
+// GET endpoints (public)
+router.get('/', productController.fetchProducts);
+router.get('/mine', authMiddleware, authorizeRoles('seller'), productController.fetchMyProducts);
+router.get('/:id', productController.fetchProductById);
+router.get('/:id/reviews', reviewController.fetchReviewsForProduct);
+router.post('/:id/reviews', authMiddleware, authorizeRoles('customer'), reviewController.addReview);
 
-  const token = authHeader.split(' ')[1];
-  if (!token) return next();
+// POST endpoint (Create with image upload) — seller only
+router.post('/', authMiddleware, authorizeRoles('seller'), upload.array('images', 10), productController.addProduct);
 
-  const tokenMatch = token.match(/^(superadmin|admin):(\d+)$/);
-  if (tokenMatch) {
-    req.user = {
-      id: Number(tokenMatch[2]),
-      role: tokenMatch[1] === 'superadmin' ? 'super admin' : 'admin'
-    };
-  } else if (token.includes('superadmin')) {
-    req.user = { id: 1, role: 'super admin' };
-  } else if (token.includes('admin')) {
-    req.user = { id: 1, role: 'admin' };
-  } else {
-    req.user = { id: 3, role: 'customer' };
-  }
-  next();
-};
+// PUT endpoints (Update with optional image upload) — seller only
+router.put('/', authMiddleware, authorizeRoles('seller'), upload.array('images', 10), productController.updateProduct);
+router.put('/:id', authMiddleware, authorizeRoles('seller'), upload.array('images', 10), productController.updateProduct);
 
-// GET endpoints
-router.get('/', optionalAuth, productController.fetchProducts);
-router.get('/:id', optionalAuth, productController.fetchProductById);
-
-// POST endpoint (Create with image upload)
-router.post('/', authMiddleware, authorizeRoles('admin', 'super admin'), upload.array('images', 10), productController.addProduct);
-
-// PUT endpoints (Update with optional image upload)
-router.put('/', authMiddleware, authorizeRoles('admin', 'super admin'), upload.array('images', 10), productController.updateProduct);
-router.put('/:id', authMiddleware, authorizeRoles('admin', 'super admin'), upload.array('images', 10), productController.updateProduct);
-
-// DELETE endpoints
-router.delete('/', authMiddleware, authorizeRoles('admin', 'super admin'), productController.deleteProduct);
-router.delete('/:id', authMiddleware, authorizeRoles('admin', 'super admin'), productController.deleteProduct);
+// DELETE endpoints — seller only
+router.delete('/', authMiddleware, authorizeRoles('seller'), productController.deleteProduct);
+router.delete('/:id', authMiddleware, authorizeRoles('seller'), productController.deleteProduct);
 
 module.exports = router;

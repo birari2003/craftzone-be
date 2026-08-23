@@ -6,7 +6,7 @@ module.exports = (sequelize, DataTypes) => {
       autoIncrement: true
     },
     name: {
-      type: DataTypes.ENUM('admin', 'super admin'),
+      type: DataTypes.STRING,
       allowNull: false,
       unique: true
     }
@@ -16,7 +16,7 @@ module.exports = (sequelize, DataTypes) => {
   });
 
   Role.associate = (models) => {
-    Role.hasMany(models.Admin, { foreignKey: 'roleId', as: 'admins' });
+    Role.hasMany(models.User, { foreignKey: 'roleId', as: 'users' });
   };
 
   return Role;
